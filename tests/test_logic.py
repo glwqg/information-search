@@ -2,7 +2,7 @@ import pytest
 from app.logic import search_inf
 
 MOCK_MESSAGES = [
-    {"channel": "IT_News", "text": "Новый релиз Python"},
+    {"channel": "IT_News", "text": "Новый релиз IT продуктов"},  
     {"channel": "Finance", "text": "Курс доллара и IT сектор"},
     {"channel": "Chat", "text": "Купил кофе"}
 ]
