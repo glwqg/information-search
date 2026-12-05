@@ -11,6 +11,3 @@ def search_inf(messages, keyword, chat_filter=None):
         if keyword_lower in msg.get('text', '').lower():
             results.append(msg)
     return results
-
-
-
