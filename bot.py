@@ -11,9 +11,6 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# ВСТАВЬ СЮДА СВОЙ ID (число от @userinfobot)
-MY_USER_ID = 719576993
-
 # Глобальный список для хранения ВСЕХ сообщений из всех чатов
 ALL_MESSAGES = []
 
@@ -30,7 +27,7 @@ async def start_handler(message: types.Message):
     await message.answer(
         "Привет! Я работаю так:\n"
         "1. Добавь меня в нужные чаты и сделай админом.\n"
-        "2. Напиши мне сюда любое слово (например, 'Python' или 'информация').\n"
+        "2. Напиши мне сюда любое слово для поиска.\n"
         "3. Я найду это во всех чатах, где я есть, и перешлю тебе сюда.",
         reply_markup=get_main_keyboard()
     )
@@ -59,7 +56,6 @@ async def save_group_messages(message: types.Message):
 # --- ОБРАБОТКА ПОИСКА В ЛИЧКЕ (ЛЮБОЙ ТЕКСТ) ---
 @dp.message(F.chat.type == "private")
 async def search_in_private(message: types.Message):
-    # Игнорируем кнопку "Помощь" и команды
     if message.text in ["Помощь", "/start"]:
         return
 
@@ -78,8 +74,9 @@ async def search_in_private(message: types.Message):
 
         for msg in found[:10]:
             try:
+                # ВАЖНОЕ ИЗМЕНЕНИЕ: пересылаем ТОМУ, КТО НАПИСАЛ (message.from_user.id)
                 await bot.forward_message(
-                    chat_id=MY_USER_ID,
+                    chat_id=message.from_user.id,
                     from_chat_id=msg["chat_id"],
                     message_id=msg["message_id"]
                 )
