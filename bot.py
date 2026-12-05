@@ -2,11 +2,9 @@ import os
 import asyncio
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
-from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
 from aiogram.utils.keyboard import ReplyKeyboardBuilder
 from dotenv import load_dotenv
 
-# Импортируем твою логику и хранилище
 from app.logic import search_inf
 from app.storage import save_search_history
 
@@ -16,67 +14,79 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# Тестовые сообщения (вместо реальных чатов)
+# Расширенная база сообщений
 MOCK_MESSAGES = [
-    {"channel": "IT_News", "text": "Новый релиз IT продуктов"},
-    {"channel": "Finance", "text": "Курс доллара и IT сектор"},
-    {"channel": "Chat", "text": "Купил кофе"},
-    {"channel": "Python Chat", "text": "Изучаю Python и IT"},
+    {"channel": "IT_News", "text": "Вышел новый релиз Python 3.13 с улучшенной производительностью"},
+    {"channel": "IT_News", "text": "Microsoft представила обновление для Visual Studio Code"},
+    {"channel": "Python Chat", "text": "Как вам новая библиотека для работы с ИИ? Python рулит!"},
+    {"channel": "Python Chat", "text": "Ошибка в коде: не могу импортировать модуль, помогите"},
+    {"channel": "DevOps", "text": "Настроил Docker и Kubernetes, всё летает"},
+    {"channel": "Finance", "text": "Курс доллара вырос на 2% за неделю"},
+    {"channel": "Finance", "text": "Акции IT-сектора показывают рекордный рост"},
+    {"channel": "Analytics", "text": "Собрал данные по продажам за квартал, нужен дашборд"},
+    {"channel": "Analytics", "text": "Как лучше визуализировать данные: Tableau или Power BI?"},
+    {"channel": "University", "text": "Завтра дедлайн по курсовой работе, кто сдал?"},
+    {"channel": "University", "text": "Лекция по алгоритмизации перенесена на четверг"},
+    {"channel": "Study Chat", "text": "Ищу конспекты по Git, может у кого есть?"},
+    {"channel": "Study Chat", "text": "Сдал экзамен по программированию на отлично!"},
+    {"channel": "News", "text": "Сегодня в городе открылась новая IT-конференция"},
+    {"channel": "News", "text": "Погода на выходные обещает быть солнечной"},
+    {"channel": "Memes", "text": "Когда код работает, но ты не знаешь почему"},
+    {"channel": "Memes", "text": "Мой кот опять наступил на клавиатуру и удалил проект"},
+    {"channel": "Coffee Chat", "text": "Купил кофе, теперь готов свернуть горы"},
 ]
 
 
-# --- КЛАВИАТУРА С БЫСТРЫМИ КОМАНДАМИ ---
 def get_main_keyboard():
     builder = ReplyKeyboardBuilder()
-    builder.button(text="Поиск IT")
-    builder.button(text="Поиск Python")
+    builder.button(text="Поиск")
     builder.button(text="Помощь")
-    builder.adjust(2)  # По 2 кнопки в ряд
+    builder.button(text="Старт")
+    builder.adjust(3)  # Три кнопки в один ряд
     return builder.as_markup(resize_keyboard=True)
 
 
-# --- ОБРАБОТЧИК СТАРТА ---
 @dp.message(Command("start"))
 async def start_handler(message: types.Message):
     await message.answer(
-        "Привет! Я бот для поиска. Выбери быструю команду на клавиатуре или просто напиши слово.",
+        "Привет! Я бот-поисковик. Напиши любое слово для поиска или используй кнопки ниже.",
         reply_markup=get_main_keyboard()
     )
 
 
-# --- ОБРАБОТЧИК КНОПКИ "ПОМОЩЬ" ---
 @dp.message(F.text == "Помощь")
 async def help_handler(message: types.Message):
     await message.answer(
-        "Просто напиши любое слово (например, 'IT'), и я найду его в тестовых сообщениях.\n"
-        "Или нажми на кнопки ниже для быстрого поиска."
+        "Я ищу слова в тестовой базе сообщений.\n"
+        "Просто напиши слово (например, 'Python', 'Дедлайн', 'Код', 'Доллар', 'Кот') и отправь."
     )
 
 
-# --- ОБЩИЙ ОБРАБОТЧИК ТЕКСТА (И КНОПОК, И РУЧНОГО ВВОДА) ---
+@dp.message(F.text == "Старт")
+async def restart_handler(message: types.Message):
+    # Просто вызываем стартовое сообщение
+    await start_handler(message)
+
+
+@dp.message(F.text == "Поиск")
+async def search_button_handler(message: types.Message):
+    await message.answer("Введи слово, которое хочешь найти:")
+
+
 @dp.message()
 async def search_handler(message: types.Message):
-    # Если нажали кнопку "Поиск IT", берем слово "IT", иначе берем текст сообщения
-    if message.text == "Поиск IT":
-        query = "IT"
-    elif message.text == "Поиск Python":
-        query = "Python"
-    else:
-        query = message.text.strip()
+    query = message.text.strip()
 
     try:
-        # Вызываем твою функцию поиска
         results = search_inf(MOCK_MESSAGES, query)
-
-        # Сохраняем историю
         save_search_history(query, "history.txt")
 
         if not results:
-            await message.answer(f"По запросу '{query}' ничего не найдено.")
+            await message.answer(f"По запросу '{query}' ничего не найдено. Попробуй другое слово.")
         else:
-            response = f"Найдено {len(results)} сообщений по запросу '{query}':\n\n"
+            response = f"🔍 Найдено {len(results)} сообщений по запросу '{query}':\n\n"
             for r in results:
-                response += f"[{r['channel']}] {r['text']}\n"
+                response += f"[{r['channel']}] {r['text']}\n\n"
             await message.answer(response)
 
     except ValueError as e:
