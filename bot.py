@@ -11,7 +11,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# База всех сообщений
+# База всех сообщений (хранит chat_id и chat_title)
 ALL_MESSAGES = []
 
 
@@ -19,7 +19,8 @@ def get_main_keyboard():
     builder = ReplyKeyboardBuilder()
     builder.button(text="Поиск")
     builder.button(text="Поддержка")
-    builder.adjust(2)  # Две кнопки в один ряд
+    builder.button(text="Список чатов")
+    builder.adjust(2, 1)  # Первые две кнопки в ряд, третья на новой строке
     return builder.as_markup(resize_keyboard=True)
 
 
@@ -39,19 +40,36 @@ async def help_handler(message: types.Message):
     await message.answer("Просто напиши мне в личку любое слово, и я его поищу в твоих чатах.")
 
 
-# --- НОВЫЙ ОБРАБОТЧИК ПОДДЕРЖКИ ---
 @dp.message(F.text == "Поддержка")
 async def support_handler(message: types.Message):
-    # Ссылка на картинку (можно заменить на любую другую)
     photo_url = "https://ibb.co/0RWFL0ZG"
-
     await message.answer_photo(
         photo=photo_url,
         caption="попробуйте сами как-то решить, я не знаю чем поддержать️"
     )
 
 
-# --- ЛОВИМ И СОХРАНЯЕМ СООБЩЕНИЯ ИЗ ГРУПП (БЕЗ ПЕРЕСЫЛКИ) ---
+# --- НОВЫЙ ОБРАБОТЧИК СПИСКА ЧАТОВ ---
+@dp.message(F.text == "Список чатов")
+async def list_chats_handler(message: types.Message):
+    if not ALL_MESSAGES:
+        await message.answer("Я пока не добавлен ни в один чат (или не видел там сообщений).")
+        return
+
+    # Собираем уникальные названия чатов
+    unique_chats = set()
+    for msg in ALL_MESSAGES:
+        unique_chats.add(msg["chat_title"])
+
+    # Формируем красивый список
+    chat_list = "\n".join([f"• {title}" for title in unique_chats])
+
+    await message.answer(
+        f"📋 Я нахожусь в следующих чатах (и вижу там сообщения):\n\n{chat_list}"
+    )
+
+
+# --- ЛОВИМ И СОХРАНЯЕМ СООБЩЕНИЯ ИЗ ГРУПП ---
 @dp.message(F.chat.type.in_({"group", "supergroup"}))
 async def save_group_messages(message: types.Message):
     if message.text:
@@ -69,7 +87,8 @@ async def save_group_messages(message: types.Message):
 # --- ПОИСК В ЛИЧКЕ ---
 @dp.message(F.chat.type == "private")
 async def search_in_private(message: types.Message):
-    if message.text in ["Помощь", "/start", "Поддержка"]:
+    # Игнорируем нажатия на кнопки
+    if message.text in ["Помощь", "/start", "Поддержка", "Список чатов"]:
         return
 
     query = message.text.strip().lower()
